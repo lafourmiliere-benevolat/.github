@@ -33,16 +33,17 @@ filter_commits = true
 tag_pattern = "v[0-9]*"
 sort_commits = "newest"
 
-# With filter_commits = true above, any commit not assigned a group by a
-# parser below is dropped automatically. So chore/ci/docs/style/test/build
-# need no explicit skip rule — they fall through. One source of truth.
+# git-cliff drops commits no parser matches, but warns about each one. Noise
+# types are skipped by name, so the warning flags only undecided types.
 commit_parsers = [
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Bug Fixes" },
   { message = "^perf", group = "Performance" },
   { message = "^refactor", group = "Refactoring" },
   { message = "^security", group = "Security" },
+  { message = "^revert", group = "Reverts" },
   { body = ".*BREAKING CHANGE", group = "Breaking Changes" },
+  { message = "^(build|chore|ci|docs|style|test)\\b", skip = true },
 ]
 
 commit_preprocessors = [
