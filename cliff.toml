@@ -1,6 +1,6 @@
 # https://git-cliff.org/docs/configuration/
 # Canonical cliff.toml for lafourmiliere-benevolat repos. Conventional Commits,
-# Keep-a-Changelog header, signal-only (skips ci/chore/docs/style/test/build).
+# Keep-a-Changelog header, signal-only (skips chore/ci/style/test).
 
 [changelog]
 header = """
@@ -18,7 +18,7 @@ body = """
     ## Unreleased
 {% endif %}
 {% for group, commits in commits | group_by(attribute="group") %}
-    ### {{ group | upper_first }}
+    ### {{ group | striptags | trim | upper_first }}
     {% for commit in commits -%}
         - {% if commit.scope %}**{{ commit.scope }}**: {% endif %}{{ commit.message | upper_first }}
     {% endfor %}
@@ -30,19 +30,27 @@ trim = true
 conventional_commits = true
 filter_unconventional = true
 filter_commits = true
-tag_pattern = "v[0-9]*"
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 sort_commits = "newest"
 
-# With filter_commits = true above, any commit not assigned a group by a
-# parser below is dropped automatically. So chore/ci/docs/style/test/build
-# need no explicit skip rule — they fall through. One source of truth.
+# git-cliff drops commits no parser matches, but warns about each one. Noise
+# types are skipped by name, so the warning flags only undecided types.
+# Notes list groups sorted by name; the hidden <!-- N --> prefix sets that
+# order, so Build and Docs come after the code groups.
+# Breaking changes first: git-cliff parses the footer out of the body, so a
+# `body` match never sees it.
 commit_parsers = [
-  { message = "^feat", group = "Features" },
-  { message = "^fix", group = "Bug Fixes" },
-  { message = "^perf", group = "Performance" },
-  { message = "^refactor", group = "Refactoring" },
-  { message = "^security", group = "Security" },
-  { body = ".*BREAKING CHANGE", group = "Breaking Changes" },
+  { message = "^[a-z]+(\\([^)]*\\))?!:", group = "<!-- 0 -->Breaking Changes" },
+  { footer = "^BREAKING[ -]CHANGE", group = "<!-- 0 -->Breaking Changes" },
+  { message = "^feat", group = "<!-- 2 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactoring" },
+  { message = "^security", group = "<!-- 6 -->Security" },
+  { message = "^revert", group = "<!-- 5 -->Reverts" },
+  { message = "^build\\b", group = "<!-- 7 -->Build" },
+  { message = "^docs\\b", group = "<!-- 8 -->Docs" },
+  { message = "^(chore|ci|style|test)\\b", skip = true },
 ]
 
 commit_preprocessors = [
