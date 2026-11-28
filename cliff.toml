@@ -30,19 +30,22 @@ trim = true
 conventional_commits = true
 filter_unconventional = true
 filter_commits = true
-tag_pattern = "v[0-9]*"
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 sort_commits = "newest"
 
 # git-cliff drops commits no parser matches, but warns about each one. Noise
 # types are skipped by name, so the warning flags only undecided types.
+# Breaking changes first: git-cliff parses the footer out of the body, so a
+# `body` match never sees it.
 commit_parsers = [
+  { message = "^[a-z]+(\\([^)]*\\))?!:", group = "Breaking Changes" },
+  { footer = "^BREAKING[ -]CHANGE", group = "Breaking Changes" },
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Bug Fixes" },
   { message = "^perf", group = "Performance" },
   { message = "^refactor", group = "Refactoring" },
   { message = "^security", group = "Security" },
   { message = "^revert", group = "Reverts" },
-  { body = ".*BREAKING CHANGE", group = "Breaking Changes" },
   { message = "^(build|chore|ci|docs|style|test)\\b", skip = true },
 ]
 
